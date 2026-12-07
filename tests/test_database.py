@@ -115,3 +115,32 @@ def test_reject_changes_nothing_and_cannot_be_approved_later(tmp_path):
     assert database.find_request(db_file, request_id)["status"] == "rejected"
     assert database.find_invoice(db_file, invoice_id)["due_date"] == original_date
     assert database.waiting_requests(db_file) == []
+
+
+def test_invoices_by_status_counts_invoices(tmp_path):
+    db_file = make_db(tmp_path)
+
+    report = database.invoices_by_status(db_file)
+
+    assert report == [
+        {"billing_status": "open", "invoice_count": 4},
+        {"billing_status": "paid", "invoice_count": 2},
+    ]
+
+
+def test_mark_invoice_paid_changes_selected_invoice(tmp_path):
+    db_file = make_db(tmp_path)
+    assert database.find_invoice(db_file, "INV-101")["billing_status"] == "open"
+
+    database.mark_invoice_paid(db_file, "INV-101")
+
+    assert database.find_invoice(db_file, "INV-101")["billing_status"] == "paid"
+
+
+def test_mark_invoice_paid_leaves_other_invoices_alone(tmp_path):
+    db_file = make_db(tmp_path)
+
+    database.mark_invoice_paid(db_file, "INV-101")
+
+    assert database.find_invoice(db_file, "INV-101")["billing_status"] == "paid"
+    assert database.find_invoice(db_file, "INV-103")["billing_status"] == "open"

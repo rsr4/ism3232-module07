@@ -132,3 +132,36 @@ def reject_request(db_file, request_id):
     """Mark a pending request as rejected."""
     sql = "UPDATE change_requests SET status = ? WHERE request_id = ? AND status = ?"
     return change(db_file, sql, ("rejected", request_id, "pending"))
+
+
+def invoices_by_status(db_file):
+    """Return the number of invoices in each billing status."""
+    sql = """
+        SELECT billing_status, COUNT(*) AS invoice_count
+        FROM invoices
+        GROUP BY billing_status
+        ORDER BY billing_status
+    """
+    return query_all(db_file, sql)
+
+
+def mark_invoice_paid(db_file, invoice_id):
+    """Mark the selected invoice as paid if it is open."""
+    sql = """
+        UPDATE invoices
+        SET billing_status = ?
+        WHERE invoice_id = ? AND billing_status = ?
+    """
+    change(db_file, sql, ("paid", invoice_id, "open"))
+
+
+def open_invoice_ids(db_file):
+    """Return open invoice IDs for the staff dropdown."""
+    sql = """
+        SELECT invoice_id
+        FROM invoices
+        WHERE billing_status = ?
+        ORDER BY invoice_id
+    """
+    rows = query_all(db_file, sql, ("open",))
+    return [row["invoice_id"] for row in rows]
