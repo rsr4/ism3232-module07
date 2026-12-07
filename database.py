@@ -165,3 +165,14 @@ def open_invoice_ids(db_file):
     """
     rows = query_all(db_file, sql, ("open",))
     return [row["invoice_id"] for row in rows]
+
+
+def reset_database(db_file):
+    """Delete all three tables, then build them again from schema.sql."""
+    conn = sqlite3.connect(db_file)
+    conn.execute("DROP TABLE IF EXISTS change_requests")
+    conn.execute("DROP TABLE IF EXISTS products")
+    conn.execute("DROP TABLE IF EXISTS orders")
+    conn.commit()
+    conn.close()
+    create_tables(db_file)
